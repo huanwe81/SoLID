@@ -92,7 +92,7 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770_*.root",
   TH2D* h2[nGem];
   for (int g = 0; g < nGem; g++) {
     const TString histName = TString::Format("%s_YvsX", name[g]);
-    const TString title = TString::Format("%s: %s;X strip number;Y strip number;rate (Hz)", label.Data(), name[g]);
+    const TString title = TString::Format("%s: %s;X strip number;Y strip number;rate (kHz)", label.Data(), name[g]);
     h2[g] = new TH2D(histName.Data(), title.Data(), 256, -0.5, 255.5, 256, -0.5, 255.5);
     h2[g]->SetStats(0);
   }
@@ -173,12 +173,12 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770_*.root",
     cv->SaveAs(Form("%s/strip_counts_same_run_%s.png", dir.Data(), view[a]));
   }
 
-  // --- Convert to rate (Hz) ---
+  // --- Convert to rate (kHz): counts / elapsed time / 1000 ---
   for (int g = 0; g < nGem; g++) {
     for (int a = 0; a < nAxis; a++) {
       std::cout << name[g] << " " << view[a] << " entries = " << h[g][a]->GetEntries() << '\n';
-      h[g][a]->Scale(1.0 / elapsedSec);
-      h[g][a]->GetYaxis()->SetTitle("rate (Hz)");
+      h[g][a]->Scale(1.0 / elapsedSec / 1e3);
+      h[g][a]->GetYaxis()->SetTitle("rate (kHz)");
     }
   }
 
@@ -193,13 +193,13 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770_*.root",
     cv->SaveAs(Form("%s/strip_firing_rate_%s.png", dir.Data(), view[a]));
   }
 
-  // --- Y vs X rate map per GEM, colour = rate in Hz (rainbow: blue low, red high) ---
+  // --- Y vs X rate map per GEM, colour = rate in kHz (rainbow: blue low, red high) ---
   gStyle->SetPalette(kRainBow);
   gStyle->SetNumberContours(255);
   TCanvas* cv2 = new TCanvas("cv_rate_YvsX", Form("%s strip firing rate (Y vs X)", label.Data()), 1200, 1000);
   cv2->Divide(2, 2);
   for (int g = 0; g < nGem; g++) {
-    h2[g]->Scale(1.0 / elapsedSec);
+    h2[g]->Scale(1.0 / elapsedSec / 1e3);
     cv2->cd(g + 1);
     gPad->SetRightMargin(0.15);  // room for the colour scale
     h2[g]->Draw("COLZ");
