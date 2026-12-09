@@ -25,22 +25,34 @@
 // of the selected trigger type in the given file(s), converted with a 250 MHz clock.
 //
 // Usage (from the shell; keep the single quotes):
+//   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770")'
+//       -> reads beamtest_hallc_4770_*.root (_0, _1, _2, ...), saves to beamtest_hallc_4770/
 //   root -l -b -q 'strip_firing_rate.C("out.6001.root", "18deg Run 6001")'
 //   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770_*.root", "18deg Run 4770")'
 //
-//   files    : one ROOT file, or a wildcard pattern for several
-//   runLabel : text put in every plot title (defaults to the file name)
+//   files    : a run prefix such as "beamtest_hallc_4770" (reads every
+//              beamtest_hallc_4770_*.root), one ROOT file, or a wildcard pattern
+//   runLabel : text put in every plot title (defaults to the run prefix or file name)
 //   trigger  : trigger_type to keep (default 253)
 //   outDir   : folder for the PNGs (default: made from runLabel,
 //              e.g. "18deg Run 4770" -> "18deg_Run4770"); created if missing
-void strip_firing_rate(const char* files = "beamtest_hallc_4770_*.root",
+void strip_firing_rate(const char* files = "beamtest_hallc_4770",
                        const char* runLabel = "",
                        int trigger = 253,
                        const char* outDir = "")
 {
   constexpr double clockHz = 250e6;  // trigger_time ticks per second
 
-  const TString label = (runLabel && runLabel[0]) ? TString(runLabel) : TString(files);
+  // A bare run prefix ("beamtest_hallc_4770": no ".root", no wildcard) means
+  // all of that run's files: beamtest_hallc_4770_*.root.
+  TString input(files);
+  TString pattern = input;
+  if (!input.EndsWith(".root") && !input.Contains("*") && !input.Contains("?")) {
+    while (input.EndsWith("_")) input.Remove(input.Length() - 1);
+    pattern = input + "_*.root";
+  }
+
+  const TString label = (runLabel && runLabel[0]) ? TString(runLabel) : input;
 
   // Output folder: "18deg Run 4770" -> "18deg_Run4770".
   TString dir = (outDir && outDir[0]) ? TString(outDir) : label;
@@ -57,9 +69,9 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770_*.root",
   }
 
   TChain ch("EvTree");
-  ch.Add(files);
+  ch.Add(pattern);
   if (ch.GetNtrees() == 0 || ch.GetEntries() <= 0) {
-    Error("strip_firing_rate", "No events found in \"%s\".", files);
+    Error("strip_firing_rate", "No events found in \"%s\".", pattern.Data());
     return;
   }
   ch.GetListOfFiles()->Print();
