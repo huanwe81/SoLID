@@ -1,0 +1,252 @@
+// SoLID tracking simulations: digitize (simulate detector response of) MC raw data
+#include <vector>
+
+void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
+					const char* outfile = NULL, 
+					const char *backgr_file = NULL,
+					double bgratio = 0.1,
+      int nevents = 10000, int startevent = 0, bool interactive = false )
+{
+  cout << endl << "** This gets called with 'analyzer' and not 'root' **" << endl;
+  cout << "** If you're getting missing symbol errors, this is likely the cause **" << endl << endl;
+  //  const char* data_dir = "/w/halla-scshelf2102/solid/xiongw/install_test/BeamTestData/82degData";
+  const char* data_dir = "/u/home/whuang/dig/sample/script_merge";
+  //  const char* data_dir = "/cache/halla/solid/sim/solid_gemc/ec_pro_JLAB_VERSION_2.5/pass1";
+  // const char* data_dir = "/cache/halla/solid/sim/solid_gemc/SIDIS_He3_JLAB_VERSION_2.5/pass3";
+  // const char* data_dir = "/w/halla-scshelf2102/solid/xiongw/install_test/script_merge/signal";
+  // const char* backgr_dir = "/cache/halla/solid/sim/solid_gemc/ec_pro_JLAB_VERSION_2.5/pass1/18deg_reduce";
+  const char* backgr_dir = "/cache/halla/solid/sim/solid_gemc/SIDIS_He3_JLAB_VERSION_2.5/pass3";
+  const char* name_suffix = "digitized.root"; 
+  
+  const int mindata = startevent;
+  const int maxdata = startevent+nevents;
+
+  const int mark_interval = 100;
+  const double e_charge = 1.60217662e-19; //couloumbs
+  const double beam_current = 50.0e-6; // 50 uA
+  const double time_window = 275.0e-9; //275 ns
+  
+  
+  //gem shield study
+  int nbacktoadd = (1.04436e+08/2.e9)* beam_current / e_charge * time_window * bgratio;
+
+
+  gSystem->Load("libsolgem.so");
+
+  TRandom3* fileRNG = new TRandom3();
+  fileRNG->SetSeed(0);
+  
+  if(filename == NULL){
+    filename = "disrate";
+  }
+
+  TSolDBManager* manager = TSolDBManager::GetInstance();
+  manager->LoadGeneralInfo("db_generalinfo.dat");
+  manager->LoadGeoInfo("db_gemc.dat");
+
+  string fnam = data_dir;
+  fnam += "/";
+  fnam += filename;
+  if( fnam.substr(fnam.length()-5,5) != ".root" )//using root file for the input, for now
+    fnam += ".root";
+  if( gSystem->AccessPathName(fnam.c_str(),kReadPermission) ) {
+    cout << "Error: Can't read input file " << fnam << endl;
+    return;
+  }
+  cout << "Using file " << fnam << endl;
+
+  TSolGEMChamber *ddy;
+  TSolSpec *dds;
+  TSolSimGEMDigitization *ddd;
+
+  dds = new TSolSpec ("gemc", "SOLiD spectrometer");
+  if( dds->Init(TDatime()) )
+    return;
+    
+  for( int i = 0; i < manager->GetNTracker()*manager->GetNSector(); i++ ){
+    ddy = new TSolGEMChamber (Form("gem%d", i+1),"GEM chamber");
+    ddy->SetApparatus(dds);
+    if( ddy->Init(TDatime()) )
+      return;
+    dds->AddGEM (ddy);
+  }
+
+  ddd = new TSolSimGEMDigitization (*dds, "ratedig");
+  ddd->SetMapSector(manager->DoMapSector());
+
+  ddd->Print();
+
+  // Signal data file
+  TSolROOTFile* f = new TSolROOTFile(fnam.c_str(), 0);
+  f->UseNewVersion();
+  cout<<fnam.c_str()<<endl;
+  cout << "ROOT file name = " << f->GetFileName() << endl;
+
+  int res = f->Open();
+
+  if( res != 1 ){
+    cout << "Error " << res << " when opening ROOT file" << endl;
+    return;
+  }
+
+ 
+  // Background data, will modify this later
+  vector<string> backgr_files;
+  // void* dirp = gSystem->OpenDirectory(backgr_dir);
+  // if( !dirp ) {
+  //   cerr << "Error: Can't open background run directory " << backgr_dir << endl;
+  //   return;
+  // }
+  // cout << "Scanning for background files in " << backgr_dir << " " << flush;
+  if (backgr_file != NULL) {
+    string fnam = backgr_dir;
+    fnam.append("/");
+    fnam.append(backgr_file);
+    backgr_files.push_back(fnam);
+    cout << "Using background file: " << fnam << endl;
+  }
+
+
+  
+  // const char* dir_item;
+  // while( (dir_item = gSystem->GetDirEntry(dirp)) ) {
+  //   if(!strncmp("out.",dir_item,4) && 
+  //       !strncmp(".root",dir_item+strlen(dir_item)-5,5) ) {
+  //     fnam = backgr_dir;
+  //     fnam.append("/");
+  //     fnam.append(dir_item);
+  //     backgr_files.push_back(fnam);
+  //     cout << "." << flush;
+  //  }
+  // }
+  cout << endl << "Found " << backgr_files.size() << " background runs" << endl;
+  //  gSystem->FreeDirectory(dirp);
+
+  TSolROOTFile* fback = 0;
+  ////////////////////////////////////////////////////////////////
+
+  TSolGEMData *gd, *gb;
+  gd = new TSolGEMData();
+  gb = new TSolGEMData();
+
+  const char* ofname = Form("%s_%s", (outfile != 0) ? outfile : filename, name_suffix);
+  cout << "Writing digitized output to " << ofname << endl;
+  ddd->InitTree (*dds, ofname);
+
+  cout << "Digitizing events " << mindata << "-" << maxdata
+       << " (nevents = " << maxdata-mindata << ")" << endl;
+  cout << "Background ratio = " << 100*bgratio << "% ("
+       << nbacktoadd/1e3 << "k bg/signal events)" << endl;
+
+  int ndata = 0, nwritten = 0, c = 0;
+  int bg_mark_interval = 1;
+
+  if( nbacktoadd > 0 ) {
+    if( manager->DoMapSector() )
+      nbacktoadd /= manager->GetNSector();
+    int round_level = TMath::Power(10,TMath::FloorNint(TMath::Log10(nbacktoadd/10)));
+    bg_mark_interval = int(nbacktoadd/10/round_level) * round_level;
+  }
+
+  
+  while( ndata < maxdata && f->ReadNextEvent() ){
+    ndata++;
+    if( ndata < mindata )
+      continue;
+    if( interactive || ndata % mark_interval == 0 ){
+      cout << "Event " << ndata << endl;
+    }
+    f->GetGEMData(gd);
+    bool pass = true;
+    for (unsigned int ii=0; ii<f->GetNSignal(); ii++){
+      //condition for event selection, basically the EC trigger
+      if (f->GetSigECBit(ii) != 1) pass = false;
+    }
+    //if (!pass) continue;
+    //cout<<f->GetSigR(0)<<" "<<f->GetSigECEDep(0)<<" "<<f->GetSigECBit(0)<<endl;
+    ddd->SetTreeEvent(*gd,*f,nwritten+1);
+    ddd->Digitize(*gd, *dds);
+    // Add background events
+    int nbackadded = 0;
+    bool success = false;
+
+    if (nbacktoadd > 0 && backgr_files.empty()) {
+      cerr << "Error: no background files found." << endl;
+      return;
+    }
+    
+    while( nbackadded < nbacktoadd ) { 
+      if( !fback ) {		       
+        int backidx = /*rand()*/ fileRNG->Integer(backgr_files.size()-1) % backgr_files.size();
+        fback = new TSolROOTFile(backgr_files[backidx].c_str(), backidx+1);
+        fback->UseNewVersion();
+        cout<<"using bg file: "<<backgr_files[backidx]<<endl;
+        fback->Open();
+        success = false;
+      }
+
+      if( fback->ReadNextEvent() == 0 ) {
+        fback->Close();
+        delete fback; fback = 0;
+	//        success = false;
+        if( success )  // Prevent infinite loop with bad input
+          continue;
+        cerr << "Error reading background ROOT file " << endl;
+        return;
+      }
+      success = true;
+      fback->GetGEMData(gb);
+
+      ddd->AdditiveDigitize(*gb,*dds);
+      nbackadded++;
+      
+    }
+
+    if (fback != NULL){
+     fback->Close();
+     delete fback; fback = 0;
+    }
+    
+    if( ddd->GetEvent()->GetNclust() > 0 ) {
+      nwritten++;
+      ddd->FillTree(*dds);
+    }
+    
+     if( interactive ) {
+      ddd->GetEvent()->Print("all");
+      // Enter -1 to quit or # of events to process until next stop
+      if( c == 0 )
+        cin >> c;
+      if( c < 0 )
+        break;
+      --c;
+    }
+  }
+  
+  cout << "Read " << ndata << " events, " << nwritten << " written" << endl;
+
+  ddd->WriteTree();
+  ddd->CloseTree();
+
+  if( fback ) fback->Close();
+  f->Close();
+
+  delete gb;
+  delete gd;
+
+  exit(0);
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
