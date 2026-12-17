@@ -1,0 +1,58 @@
+950101
+gemc.gem1.type = 1
+gemc.gem1.xsize = 0.0512
+gemc.gem1.ysize = 0.0512
+gemc.gem1.r = 19.9663
+gemc.gem1.phi = -180.0
+gemc.gem1.theta = 18.0
+gemc.gem1.depth = 0.05
+gemc.gem1.frame_width = 0.000000
+gemc.gem1.gem1x.stripangle = 0
+gemc.gem1.gem1x.pitch = 0.0004
+gemc.gem1.gem1y.stripangle = 90.0
+gemc.gem1.gem1y.pitch = 0.0004
+gemc.gem1.n_HV_sector_off = 0
+
+gemc.gem2.type = 1
+gemc.gem2.xsize = 0.0512
+gemc.gem2.ysize = 0.0512
+gemc.gem2.r = 20.0563
+gemc.gem2.phi = 180.0
+gemc.gem2.theta = 18.0
+gemc.gem2.depth = 0.05
+gemc.gem2.frame_width = 0.000000
+gemc.gem2.gem2x.stripangle = 0
+gemc.gem2.gem2x.pitch = 0.0004
+gemc.gem2.gem2y.stripangle = 90.0
+gemc.gem2.gem2y.pitch = 0.0004
+gemc.gem2.n_HV_sector_off = 0
+
+gemc.gem3.type = 1
+gemc.gem3.xsize = 0.0512
+gemc.gem3.ysize = 0.0512
+gemc.gem3.r = 21.6916
+gemc.gem3.phi = 180.0
+gemc.gem3.theta =  18.0
+gemc.gem3.depth = 0.05
+gemc.gem3.frame_width = 0.000000
+gemc.gem3.gem3x.stripangle = 0
+gemc.gem3.gem3x.pitch = 0.0004
+gemc.gem3.gem3y.stripangle = 90.0
+gemc.gem3.gem3y.pitch = 0.0004
+gemc.gem3.n_HV_sector_off = 0
+
+gemc.gem4.type = 1
+gemc.gem4.xsize = 0.0512
+gemc.gem4.ysize = 0.0512
+gemc.gem4.r = 21.7766
+gemc.gem4.phi =  -180.0
+gemc.gem4.theta = 18.0
+gemc.gem4.depth = 0.05
+gemc.gem4.frame_width = 0.000000
+gemc.gem4.gem4x.stripangle = 0
+gemc.gem4.gem4x.pitch = 0.0004
+gemc.gem4.gem4y.stripangle = 90.0
+gemc.gem4.gem4y.pitch = 0.0004
+gemc.gem4.n_HV_sector_off = 0
+
+
