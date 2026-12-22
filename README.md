@@ -81,7 +81,7 @@ The beam current in μA and number of thrown events are read from the file name 
 root -l -b -q 'gem_strip_rate.C("sim_digitized.root", 80, 4.4715e12)'
 ```
 
-The beam current for the `4e9` file (`HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim.root`) is 60 μA. It is not in the file name, so pass it as the second argument; the number of thrown events is still read from the name:
+The beam current for the `4e9` file (`HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim.root`) is assumed to be 60 μA. It is not in the file name, so pass it as the second argument; the number of thrown events is still read from the name:
 
 ```bash
 root -l -b -q 'gem_strip_rate.C("HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_digitized.root", 60)'
