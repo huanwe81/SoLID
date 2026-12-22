@@ -1,3 +1,37 @@
+## Software
+
+| Package | Version | Source |
+|---|---|---|
+| `libsolgem` | `master`, commit `d27909e` ("VMM update") plus uncommitted changes | JLab: `/w/halla-scshelf2102/solid/xiongw/install_test/libsolgem_merged` |
+| `analyzer` (Hall A) | 1.7.15 | https://github.com/JeffersonLab/analyzer |
+| ROOT | 6.32.14 | https://root.cern |
+
+The `libsolgem` folder is a clone of [xweizhi/libsolgem](https://github.com/xweizhi/libsolgem), but commit `d27909e` is not on GitHub (checked December 2026). The folder also has uncommitted changes: 23 modified files, 2 deleted files (`TSolEVIOFile`), and new source files `TSolGEMShape`, `TSolRect` and `hitdata`. The commit alone is therefore not enough to rebuild this version; use the copy at JLab.
+
+`libsolgem` must be a version that reads the flat-chamber keys in `db_gemc.dat` (`xsize`, `ysize`, `r`, `phi`, `theta`). The public `master` branch (commit `4e1b720`) reads `r0`, `r1`, `phi0`, `dphi` and `z0` instead, so it does not work with this file.
+
+To load this environment on `ifarm` (tcsh):
+
+```tcsh
+module use /group/halla/modulefiles/
+module load analyzer/1.7.15
+setenv LIBSOLGEM /w/halla-scshelf2102/solid/xiongw/install_test/libsolgem_merged
+setenv LD_LIBRARY_PATH ${LIBSOLGEM}:$LD_LIBRARY_PATH
+```
+
+### Without JLab access
+
+The version of `libsolgem` used here cannot be downloaded publicly yet. The public [xweizhi/libsolgem](https://github.com/xweizhi/libsolgem) is an older version and will not work with the `db_gemc.dat` in this repository.
+
+To ask for this version, [open an issue](https://github.com/huanwe81/SoLID/issues) in this repository. Sharing it depends on the permission of the `libsolgem` authors.
+
+Without it, you can still use plain ROOT to:
+
+- extract the GEM geometry from the simulation files (step 1)
+- plot the strip rates, if you already have a digitized file (step 4)
+
+Only the digitization (step 3) needs `libsolgem` and `analyzer`.
+
 ## Workflow
 
 
@@ -45,6 +79,12 @@ The beam current in μA and number of thrown events are read from the file name 
 
 ```bash
 root -l -b -q 'gem_strip_rate.C("sim_digitized.root", 80, 4.4715e12)'
+```
+
+The beam current for the `4e9` file (`HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim.root`) is 60 μA. It is not in the file name, so pass it as the second argument; the number of thrown events is still read from the name:
+
+```bash
+root -l -b -q 'gem_strip_rate.C("HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_digitized.root", 60)'
 ```
 
 Output:
