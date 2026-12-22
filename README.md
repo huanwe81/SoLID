@@ -1,6 +1,5 @@
 ## Workflow
 
-**Simulation file → `gem_geometry.C` → update `db_gemc.dat` → digitization → `gem_strip_rate.C`**
 
 ### 1. Extract the GEM geometry
 
