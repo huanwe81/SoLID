@@ -1,0 +1,57 @@
+950101
+# Gas parameters:
+ratedig.gasionwidth = 26.  # eV
+ratedig.gasdiffusion = 100000.  # mm2/s
+ratedig.gasdriftvelocity = 5.5e7 # mm/s
+ratedig.avalanchefiducialband = 20.0 # n sigma
+ratedig.avalanchechargestatistics = 1 # 0 Furry, 1 Gaussian
+ratedig.ava_model = 2 #0 HeavySide, 1 Gaussian, 2 Cauchy-Lorentz
+ratedig.ava_gain = 20 
+ratedig.gainmean = 8000.0 #4000 for HeavySide
+ratedig.gain0 = 20.0
+ratedig.avalateraluncertainty = 0. #mm
+ratedig.avalanche_range = 18.0
+ratedig.max_ion = 10000
+# Electronics parameters:
+ratedig.triggeroffset = 180 180 180 180 # ns #original 125
+ratedig.triggerjitter = 10.  # ns
+ratedig.apv_time_jitter = 25. #ns
+ratedig.elesamplingpoints = 10
+ratedig.elesamplingperiod = 25.
+ratedig.adcoffset = 0
+ratedig.adcgain = 1. 1. 
+ratedig.adcbits = 12 12 
+ratedig.gatewidth = 200
+ratedig.gatewidth_post = 75
+ratedig.chip_mode = 0 #0 for APV25, 1 for SAMPA with 160ns s-time, 2 for SAMPA with 80ns s-time
+#shouldn't be useful for the APV 25 chip
+ratedig.vmm_inte_threshold = 200
+ratedig.vmm_inte_time = 20
+ratedig.vmm_dead_time = 130 130 130 130
+ratedig.vmm_time_cut_min = 400
+ratedig.vmm_time_cut_max = 500
+
+# GEM pedestal noise
+ratedig.pulsenoisesigma = 15. 15. 15. 15
+ratedig.pulsenoiseperiod = 200. #ns
+ratedig.pulsenoiseampconst = 0. #ADC values
+ratedig.pulsenoiseampsigma = 0. #ADC values
+
+# Pulse shaping parameters:
+ratedig.pulseshapetau0 = 56. #38.3  # ns
+ratedig.pulseshapetau1 = -1. #129.  # ns
+
+# Geometry
+ratedig.zrout = 9.19   # mm
+ratedig.use_tracker_frame = 0
+ratedig.entrance_ref = -4.687
+
+#numerical integration parameter
+ratedig.y_integral_step_per_pitch = 6
+ratedig.x_integral_step_per_pitch = 6
+
+#APV25 cross talk parameter
+ratedig.do_crosstalk = 0
+ratedig.crosstalk_mean = 0.1
+ratedig.crosstalk_sigma = 0.03
+ratedig.crosstalk_strip_apart = 32
