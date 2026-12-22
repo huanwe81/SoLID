@@ -1,19 +1,33 @@
 // SoLID tracking simulations: digitize (simulate detector response of) MC raw data
+//
+// Run with 'analyzer' (not 'root') from the folder containing db_generalinfo.dat,
+// db_gemc.dat and db_ratedig.dat. The output is written to that folder too.
+//
+// Arguments, in order:
+//   filename     input simulation file, without ".root"
+//   outfile      start of the output name; NULL: use filename -> <filename>_digitized.root
+//   backgr_file  background file to mix in (looked up in backgr_dir); NULL: none
+//   bgratio      fraction of the full background to add; must be 0 if backgr_file is NULL
+//   nevents      maximum number of events; set it high (e.g. 1000000000) to read the whole file
+//   startevent   where to start; 0: beginning of the file
+//   interactive  true: print each event and step through them
+//   data_dir     folder containing the input file; default: current directory
+//
+// Usage:
+//   analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, NULL, 0, 1000000000, 0, false, "/path/to/simulation")'
 #include <vector>
 
 void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
 					const char* outfile = NULL, 
 					const char *backgr_file = NULL,
 					double bgratio = 0.1,
-      int nevents = 10000, int startevent = 0, bool interactive = false )
+      int nevents = 10000, int startevent = 0, bool interactive = false,
+      const char *data_dir = "." ) // folder containing the input file
 {
   cout << endl << "** This gets called with 'analyzer' and not 'root' **" << endl;
   cout << "** If you're getting missing symbol errors, this is likely the cause **" << endl << endl;
-  //  const char* data_dir = "/w/halla-scshelf2102/solid/xiongw/install_test/BeamTestData/82degData";
-  const char* data_dir = "/u/home/whuang/dig/sample/script_merge";
-  //  const char* data_dir = "/cache/halla/solid/sim/solid_gemc/ec_pro_JLAB_VERSION_2.5/pass1";
-  // const char* data_dir = "/cache/halla/solid/sim/solid_gemc/SIDIS_He3_JLAB_VERSION_2.5/pass3";
-  // const char* data_dir = "/w/halla-scshelf2102/solid/xiongw/install_test/script_merge/signal";
+  if( data_dir == NULL || data_dir[0] == '\0' )
+    data_dir = ".";
   // const char* backgr_dir = "/cache/halla/solid/sim/solid_gemc/ec_pro_JLAB_VERSION_2.5/pass1/18deg_reduce";
   const char* backgr_dir = "/cache/halla/solid/sim/solid_gemc/SIDIS_He3_JLAB_VERSION_2.5/pass3";
   const char* name_suffix = "digitized.root"; 

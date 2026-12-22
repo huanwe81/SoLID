@@ -57,15 +57,28 @@ gemc.gem1.phi   = ...   # deg
 
 ### 3. Digitize
 
-Set `data_dir` in `Digitize_HallC_BeamTest_2gem_qgsp.C` to the folder containing the simulation file. Then run it with `analyzer` (not `root`) from the directory containing `db_gemc.dat`:
+Run `Digitize_HallC_BeamTest_2gem_qgsp.C` with `analyzer` (not `root`) from the directory containing the `db_*.dat` files:
 
 ```bash
-analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, NULL, 0, 1000000000)'
+analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, NULL, 0, 1000000000, 0, false, "/path/to/simulation")'
 ```
 
-- Give the file name without `.root`. The output is `sim_digitized.root`.
-- The fourth argument is the background ratio; `0` means no background is added.
-- The fifth argument is the maximum number of events. Its default is 10000, so set it high enough to cover the whole file; otherwise the strip rates will be too low.
+The arguments, in order:
+
+| # | Name | Meaning | Default |
+|---|---|---|---|
+| 1 | `filename` | Simulation file to digitize, without `.root` | `disrate` |
+| 2 | `outfile` | Start of the output name; `NULL` uses `filename` | `NULL` |
+| 3 | `backgr_file` | Background file to mix in; `NULL` means none | `NULL` |
+| 4 | `bgratio` | Fraction of the full background to add; must be `0` if there is no background file | `0.1` |
+| 5 | `nevents` | Maximum number of events | `10000` |
+| 6 | `startevent` | Where to start; `0` is the beginning of the file | `0` |
+| 7 | `interactive` | `true` prints each event and steps through them | `false` |
+| 8 | `data_dir` | Folder containing the simulation file | current directory |
+
+- The output is `sim_digitized.root`, written to the directory you run from.
+- Set `nevents` high enough to cover the whole file; otherwise the strip rates will be too low.
+- If the simulation file is in the current directory, you can stop after `nevents`.
 
 ### 4. Plot the strip rates
 
