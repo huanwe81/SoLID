@@ -41,7 +41,13 @@ All ROOT files in this repository are in **lab coordinates**: in the `solid_gem`
 | `HallC_beamtest_beamOntarget_60uA_..._1.147625e9_trim.root` | 12454 | Written in lab coordinates by the simulation |
 | `HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim_lab.root` | 11575 | `lxin/lyin/lzin` and `lxout/lyout/lzout` were converted from chamber to lab coordinates |
 
-If you use another simulation file, check `lzin` first. Values around 20000 mm mean lab coordinates; values within a few mm of zero mean chamber coordinates, and the file must be converted before digitizing.
+If you use another simulation file, check `lzin` first. Values around 20000 mm mean lab coordinates; values within a few mm of zero mean chamber coordinates, and the file must be converted with `local_to_lab.C` before digitizing:
+
+```bash
+root -l -b -q 'local_to_lab.C("sim.root")'
+```
+
+This writes `sim_lab.root` and leaves the original unchanged. It stops if the file is already in lab coordinates. The macro is written for these four GEMs, on the -x side of the beam (`phi` = 180°) at `theta` = 18°. For a different `theta`, pass it as the third argument: `local_to_lab.C("sim.root", "sim_lab.root", 82)`.
 
 ## Workflow
 
