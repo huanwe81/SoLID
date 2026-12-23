@@ -27,10 +27,10 @@ To ask for this version, [open an issue](https://github.com/huanwe81/SoLID/issue
 
 Without it, you can still use plain ROOT to:
 
-- extract the GEM geometry from the simulation files (step 1)
-- plot the strip rates, if you already have a digitized file (step 4)
+- extract the GEM geometry from the simulation files (step 2)
+- plot the strip rates, if you already have a digitized file (step 5)
 
-Only the digitization (step 3) needs `libsolgem` and `analyzer`.
+Only the digitization (step 4) needs `libsolgem` and `analyzer`.
 
 ## Simulation files
 
@@ -41,18 +41,30 @@ All ROOT files in this repository are in **lab coordinates**: in the `solid_gem`
 | `HallC_beamtest_beamOntarget_60uA_..._1.147625e9_trim.root` | 12454 | Written in lab coordinates by the simulation |
 | `HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim_lab.root` | 11575 | `lxin/lyin/lzin` and `lxout/lyout/lzout` were converted from chamber to lab coordinates |
 
-If you use another simulation file, check `lzin` first. Values around 20000 mm mean lab coordinates; values within a few mm of zero mean chamber coordinates, and the file must be converted with `local_to_lab.C` before digitizing:
+For another simulation file, start at step 1 of the workflow.
+
+## Workflow
+
+For the two simulation files in this repository, steps 1 to 3 are already done: start at step 4. For a new simulation file, start at step 1.
+
+### 1. Check the coordinates
+
+`libsolgem` expects the hit positions in lab coordinates. Print a few of them:
+
+```bash
+root -l -b -q -e 'TFile f("sim.root"); ((TTree*)f.Get("solid_gem"))->Scan("id:lxin:lyin:lzin","","",5);'
+```
+
+- `lzin` around 20000 mm (the distance from the target): lab coordinates, go to step 2.
+- `lzin` within a few mm of zero: chamber coordinates. Convert the file first:
 
 ```bash
 root -l -b -q 'local_to_lab.C("sim.root")'
 ```
 
-This writes `sim_lab.root` and leaves the original unchanged. It stops if the file is already in lab coordinates. The macro is written for these four GEMs, on the -x side of the beam (`phi` = 180°) at `theta` = 18°. For a different `theta`, pass it as the third argument: `local_to_lab.C("sim.root", "sim_lab.root", 82)`.
+This writes `sim_lab.root` and leaves the original unchanged; use `sim_lab.root` in the next steps. The macro stops if the file is already in lab coordinates. It is written for these four GEMs, on the -x side of the beam (`phi` = 180°) at `theta` = 18°. For a different `theta`, pass it as the third argument: `local_to_lab.C("sim.root", "sim_lab.root", 82)`.
 
-## Workflow
-
-
-### 1. Extract the GEM geometry
+### 2. Extract the GEM geometry
 
 Run `gem_geometry.C` on the simulation file:
 
@@ -62,7 +74,7 @@ root -l -b -q 'gem_geometry.C("sim.root")'
 
 For each GEM, this fits the chamber plane from the hits in the `solid_gem` tree and prints its position and tilt.
 
-### 2. Update `db_gemc.dat`
+### 3. Update `db_gemc.dat`
 
 Copy the printed values into `db_gemc.dat` for each GEM:
 
@@ -72,7 +84,7 @@ gemc.gem1.theta = ...   # deg
 gemc.gem1.phi   = ...   # deg
 ```
 
-### 3. Digitize
+### 4. Digitize
 
 Run `Digitize_HallC_BeamTest_2gem_qgsp.C` with `analyzer` (not `root`) from the directory containing the `db_*.dat` files:
 
@@ -97,7 +109,16 @@ The arguments, in order:
 - Set `nevents` high enough to cover the whole file; otherwise the strip rates will be too low.
 - If the simulation file is in the current directory, you can stop after `nevents`.
 
-### 4. Plot the strip rates
+For the files in this repository, run from the repository folder:
+
+```bash
+analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab", NULL, NULL, 0, 1000000000)'
+analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim", NULL, NULL, 0, 1000000000)'
+```
+
+The output should say `Read 11575 events` for the `4e9` file and `Read 12454 events` for the `60uA` file.
+
+### 5. Plot the strip rates
 
 Run `gem_strip_rate.C` on the digitized file:
 
@@ -117,7 +138,37 @@ The beam current for the `4e9` file (`HallC_beamtest_beamOntarget_4e9_..._beamli
 root -l -b -q 'gem_strip_rate.C("HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized.root", 60)'
 ```
 
+The `60uA` file has both values in its name:
+
+```bash
+root -l -b -q 'gem_strip_rate.C("HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized.root")'
+```
+
 Output:
 
 - `sim_digitized_striprate.png`: rate per strip (kHz) for the X and Y strips of each GEM
 - `sim_digitized_stripcounts_YvsX.png`: Y strip vs. X strip count map for each GEM
+
+## Results
+
+Plots made with the workflow above, at 60 μA. GEM 00, 01, 10 and 11 are GEMs 1 to 4 in `db_gemc.dat`.
+
+### `4e9` file
+
+Rate per strip:
+
+![Strip rates, 4e9 file](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_striprate.png)
+
+Y strip vs. X strip counts:
+
+![Y vs. X strip counts, 4e9 file](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_stripcounts_YvsX.png)
+
+### `60uA` file
+
+Rate per strip:
+
+![Strip rates, 60uA file](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_striprate.png)
+
+Y strip vs. X strip counts:
+
+![Y vs. X strip counts, 60uA file](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_stripcounts_YvsX.png)
