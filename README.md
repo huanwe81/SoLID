@@ -32,6 +32,17 @@ Without it, you can still use plain ROOT to:
 
 Only the digitization (step 3) needs `libsolgem` and `analyzer`.
 
+## Simulation files
+
+All ROOT files in this repository are in **lab coordinates**: in the `solid_gem` tree, the hit positions `x/y/z`, `lxin/lyin/lzin` and `lxout/lyout/lzout` are in mm, measured from the target. This is what `libsolgem` expects, so the files can be digitized as they are with the `db_gemc.dat` in this repository.
+
+| File | Events | Notes |
+|---|---|---|
+| `HallC_beamtest_beamOntarget_60uA_..._1.147625e9_trim.root` | 12454 | Written in lab coordinates by the simulation |
+| `HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim_lab.root` | 11575 | `lxin/lyin/lzin` and `lxout/lyout/lzout` were converted from chamber to lab coordinates |
+
+If you use another simulation file, check `lzin` first. Values around 20000 mm mean lab coordinates; values within a few mm of zero mean chamber coordinates, and the file must be converted before digitizing.
+
 ## Workflow
 
 
@@ -94,10 +105,10 @@ The beam current in μA and number of thrown events are read from the file name 
 root -l -b -q 'gem_strip_rate.C("sim_digitized.root", 80, 4.4715e12)'
 ```
 
-The beam current for the `4e9` file (`HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim.root`) is assumed to be 60 μA. It is not in the file name, so pass it as the second argument; the number of thrown events is still read from the name:
+The beam current for the `4e9` file (`HallC_beamtest_beamOntarget_4e9_..._beamline_vacuum_trim_lab.root`) is assumed to be 60 μA. It is not in the file name, so pass it as the second argument; the number of thrown events is still read from the name:
 
 ```bash
-root -l -b -q 'gem_strip_rate.C("HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_digitized.root", 60)'
+root -l -b -q 'gem_strip_rate.C("HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized.root", 60)'
 ```
 
 Output:
