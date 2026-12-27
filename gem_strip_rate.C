@@ -118,7 +118,8 @@ void gem_strip_rate(
   }
 
   // Pull every strip hit out of the tree as flat arrays, tagged with its event number
-  digtree->SetEstimate(-1);                                               // keep all rows, not just the first 1e6
+  // Size the buffer to one row per strip hit: SetEstimate(-1) only makes room for one row per event
+  digtree->SetEstimate(digtree->Draw("fGEMStrips.fStrip", "", "goff") + 1);
   Long64_t nHits = digtree->Draw("Entry$:fGEMStrips.fPlane:fGEMStrips.fProj:fGEMStrips.fStrip", "", "goff");
   double* vEvt   = digtree->GetVal(0);
   double* vPlane = digtree->GetVal(1);
