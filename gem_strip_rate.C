@@ -9,14 +9,20 @@
 // (e.g. "..._4.4715e12_80uA_..." -> nEvents = 4.4715e12, I = 80 uA).
 // Pass them explicitly to override.
 //
+// adcCut keeps only strips whose largest ADC sample is above it (default: no cut).
+// To compare with beam data, use the same cut in strip_firing_rate.C.
+//
 // Usage:
 //   root -l -b -q 'gem_strip_rate.C("file_digitized.root")'
 //   root -l -b -q 'gem_strip_rate.C("file_digitized.root", 80, 4.4715e12)'
+//   root -l -b -q 'gem_strip_rate.C("file_digitized.root", -1, -1, 4, 75)'
+//       -> strips above 75 ADC, saved as file_digitized_adc75_striprate.png etc.
 void gem_strip_rate(
     const char* fileName   = "HallC_beamtest_BeamOnTarget_4.4715e12_80uA_newCh_82deg_digitized.root",
     double      current_uA = -1,           // beam current in uA   (-1: read from file name)
     double      nEvents    = -1,           // number of thrown events (-1: read from file name)
-    int         nPlanes    = 4)            // fPlane 0,1,2,3 = GEM 00, 01, 10, 11
+    int         nPlanes    = 4,            // fPlane 0,1,2,3 = GEM 00, 01, 10, 11
+    double      adcCut     = -1)           // keep strips with largest ADC sample > adcCut (-1: no cut)
 {
   const double e = 1.6e-19;                // C
 
@@ -50,6 +56,15 @@ void gem_strip_rate(
        << ",  digtree entries = " << digtree->GetEntries() << endl;
   cout << "Rate per hit = I/e/N = " << weight << " Hz  (equivalent beam time T = " << T << " s)" << endl;
 
+  // Largest sample > adcCut is the same as any of the 10 samples > adcCut
+  TString adcSel = "1";                                                   // no cut
+  if (adcCut > 0) {
+    adcSel = "(";
+    for (int s = 0; s < 10; s++) adcSel += Form("%sfGEMStrips.fADC[][%d]>%g", s ? "||" : "", s, adcCut);
+    adcSel += ")";
+    cout << "ADC cut: largest sample > " << adcCut << endl;
+  }
+
   const char* axis[2] = {"X", "Y"};          // fProj = 0 -> X, fProj = 1 -> Y
 
   TCanvas* c = new TCanvas("c", "fStrip rate", 1000, 400 * nPlanes);
@@ -62,7 +77,7 @@ void gem_strip_rate(
 
       TString gem  = Form("%d%d", plane / 2, plane % 2);                  // 0,1,2,3 -> 00,01,10,11
       TString name = Form("h_GEM%s_%s", gem.Data(), axis[proj]);
-      TString sel  = Form("fGEMStrips.fPlane==%d && fGEMStrips.fProj==%d", plane, proj);
+      TString sel  = Form("fGEMStrips.fPlane==%d && fGEMStrips.fProj==%d && ", plane, proj) + adcSel;
 
       // 256 bins, one per strip, centred on strip numbers 0..255
       TH1D* h = new TH1D(name, "", 256, -0.5, 255.5);
@@ -100,6 +115,7 @@ void gem_strip_rate(
     }
   }
   TString out = gSystem->BaseName(fileName);
+  if (adcCut > 0) out.ReplaceAll(".root", Form("_adc%g.root", adcCut));   // don't overwrite the plots without a cut
   out.ReplaceAll(".root", "_striprate.png");
   c->SaveAs(out);
 
@@ -118,8 +134,8 @@ void gem_strip_rate(
   }
 
   // Pull every strip hit out of the tree as flat arrays, tagged with its event number
-  digtree->SetEstimate(digtree->Draw("fGEMStrips.fStrip", "", "goff") + 1);  // room for every strip hit
-  Long64_t nHits = digtree->Draw("Entry$:fGEMStrips.fPlane:fGEMStrips.fProj:fGEMStrips.fStrip", "", "goff");
+  digtree->SetEstimate(digtree->Draw("fGEMStrips.fStrip", adcSel, "goff") + 1);  // room for every strip hit
+  Long64_t nHits = digtree->Draw("Entry$:fGEMStrips.fPlane:fGEMStrips.fProj:fGEMStrips.fStrip", adcSel, "goff");
   double* vEvt   = digtree->GetVal(0);
   double* vPlane = digtree->GetVal(1);
   double* vProj  = digtree->GetVal(2);
