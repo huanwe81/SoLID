@@ -7,29 +7,39 @@
 //   filename     input simulation file, without ".root"
 //   outfile      start of the output name; NULL: use filename -> <filename>_digitized.root
 //   backgr_file  background file to mix in (looked up in backgr_dir); NULL: none
-//   bgratio      fraction of the full background to add; must be 0 if backgr_file is NULL
+//   bgratio      fraction of the full background to add; 0: no background
 //   nevents      maximum number of events; set it high (e.g. 1000000000) to read the whole file
 //   startevent   where to start; 0: beginning of the file
 //   interactive  true: print each event and step through them
 //   data_dir     folder containing the input file; default: current directory
+// Only used when bgratio > 0:
+//   beam_current_uA  beam current in uA
+//   bg_thrown        number of electrons thrown to make the background file; required
+//   backgr_dir       folder containing the background file
+//
+// Background events added to each signal event:
+//   (electrons in time_window at beam_current_uA) * (entries in backgr_file / bg_thrown) * bgratio
 //
 // Usage:
 //   analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, NULL, 0, 1000000000, 0, false, "/path/to/simulation")'
+//   With background:
+//   analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, "background.root", 1, 1000000000, 0, false, ".", 60, 1.147625e9, "/path/to/background")'
 #include <vector>
 
 void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
 					const char* outfile = NULL, 
 					const char *backgr_file = NULL,
-					double bgratio = 0.1,
+					double bgratio = 0,
       int nevents = 10000, int startevent = 0, bool interactive = false,
-      const char *data_dir = "." ) // folder containing the input file
+      const char *data_dir = ".",   // folder containing the input file
+      double beam_current_uA = 60,  // beam current in uA
+      double bg_thrown = 0,         // electrons thrown to make the background file
+      const char *backgr_dir = "/cache/halla/solid/sim/solid_gemc/SIDIS_He3_JLAB_VERSION_2.5/pass3" )
 {
   cout << endl << "** This gets called with 'analyzer' and not 'root' **" << endl;
   cout << "** If you're getting missing symbol errors, this is likely the cause **" << endl << endl;
   if( data_dir == NULL || data_dir[0] == '\0' )
     data_dir = ".";
-  // const char* backgr_dir = "/cache/halla/solid/sim/solid_gemc/ec_pro_JLAB_VERSION_2.5/pass1/18deg_reduce";
-  const char* backgr_dir = "/cache/halla/solid/sim/solid_gemc/SIDIS_He3_JLAB_VERSION_2.5/pass3";
   const char* name_suffix = "digitized.root"; 
   
   const int mindata = startevent;
@@ -37,12 +47,26 @@ void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
 
   const int mark_interval = 100;
   const double e_charge = 1.60217662e-19; //couloumbs
-  const double beam_current = 50.0e-6; // 50 uA
   const double time_window = 275.0e-9; //275 ns
   
   
-  //gem shield study
-  int nbacktoadd = (1.04436e+08/2.e9)* beam_current / e_charge * time_window * bgratio;
+  // Number of background events to add to each signal event
+  int nbacktoadd = 0;
+  if( bgratio > 0 ) {
+    if( backgr_file == NULL || bg_thrown <= 0 ) {
+      cerr << "Error: bgratio > 0 needs backgr_file and bg_thrown" << endl;
+      gSystem->Exit(1);
+    }
+    TFile* fb = TFile::Open(Form("%s/%s", backgr_dir, backgr_file));
+    TTree* tb = (fb && !fb->IsZombie()) ? (TTree*)fb->Get("solid_gem") : 0;
+    if( !tb || tb->GetEntries() == 0 ) {
+      cerr << "Error: no solid_gem events in background file " << backgr_dir << "/" << backgr_file << endl;
+      gSystem->Exit(1);
+    }
+    double electrons = beam_current_uA*1e-6 / e_charge * time_window;
+    nbacktoadd = TMath::Nint(electrons * tb->GetEntries() / bg_thrown * bgratio);
+    delete fb;
+  }
 
 
   gSystem->Load("libsolgem.so");
@@ -153,19 +177,17 @@ void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
        << nbacktoadd/1e3 << "k bg/signal events)" << endl;
 
   int ndata = 0, nwritten = 0, c = 0;
-  int bg_mark_interval = 1;
+  bool success = false; // true once the open background file has given an event
 
   if( nbacktoadd > 0 ) {
     if( manager->DoMapSector() )
       nbacktoadd /= manager->GetNSector();
-    int round_level = TMath::Power(10,TMath::FloorNint(TMath::Log10(nbacktoadd/10)));
-    bg_mark_interval = int(nbacktoadd/10/round_level) * round_level;
   }
 
   
   while( ndata < maxdata && f->ReadNextEvent() ){
     ndata++;
-    if( ndata < mindata )
+    if( ndata <= mindata )
       continue;
     if( interactive || ndata % mark_interval == 0 ){
       cout << "Event " << ndata << endl;
@@ -182,13 +204,6 @@ void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
     ddd->Digitize(*gd, *dds);
     // Add background events
     int nbackadded = 0;
-    bool success = false;
-
-    if (nbacktoadd > 0 && backgr_files.empty()) {
-      cerr << "Error: no background files found." << endl;
-      return;
-    }
-    
     while( nbackadded < nbacktoadd ) { 
       if( !fback ) {		       
         int backidx = /*rand()*/ fileRNG->Integer(backgr_files.size()-1) % backgr_files.size();
@@ -216,11 +231,6 @@ void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
       
     }
 
-    if (fback != NULL){
-     fback->Close();
-     delete fback; fback = 0;
-    }
-    
     if( ddd->GetEvent()->GetNclust() > 0 ) {
       nwritten++;
       ddd->FillTree(*dds);
