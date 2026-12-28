@@ -99,15 +99,27 @@ The arguments, in order:
 | 1 | `filename` | Simulation file to digitize, without `.root` | `disrate` |
 | 2 | `outfile` | Start of the output name; `NULL` uses `filename` | `NULL` |
 | 3 | `backgr_file` | Background file to mix in; `NULL` means none | `NULL` |
-| 4 | `bgratio` | Fraction of the full background to add; must be `0` if there is no background file | `0.1` |
+| 4 | `bgratio` | Fraction of the full background to add; `0` means none | `0` |
 | 5 | `nevents` | Maximum number of events | `10000` |
 | 6 | `startevent` | Where to start; `0` is the beginning of the file | `0` |
 | 7 | `interactive` | `true` prints each event and steps through them | `false` |
 | 8 | `data_dir` | Folder containing the simulation file | current directory |
+| 9 | `beam_current_uA` | Beam current in μA, used for the background | `60` |
+| 10 | `bg_thrown` | Number of electrons thrown to make the background file; required if `bgratio` is above `0` | `0` |
+| 11 | `backgr_dir` | Folder containing the background file | a `/cache/halla/...` folder at JLab |
 
 - The output is `sim_digitized.root`, written to the directory you run from.
 - Set `nevents` high enough to cover the whole file; otherwise the strip rates will be too low.
 - If the simulation file is in the current directory, you can stop after `nevents`.
+
+To mix in background, set `bgratio` above `0` and give the background file, the number of electrons thrown to make it, and its folder:
+
+```bash
+analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, "background.root", 1, 1000000000, 0, false, ".", 60, 1.147625e9, "/path/to/background")'
+```
+
+- The number of background events added to each signal event is (electrons in 275 ns at the beam current) × (entries in the background file / electrons thrown) × `bgratio`.
+- When the background file runs out, it is read again from the start, so use one with many more entries than that number.
 
 For the files in this repository, run from the repository folder:
 
