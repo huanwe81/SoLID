@@ -26,6 +26,8 @@
 //   analyzer -l -b -q 'Digitize_HallC_BeamTest_2gem_qgsp.C("sim", NULL, "background.root", 1, 1000000000, 0, false, ".", 60, 1.147625e9, "/path/to/background")'
 #include <vector>
 
+R__LOAD_LIBRARY(libsolgem.so)   // load before ROOT reads the TSol... classes below
+
 void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
 					const char* outfile = NULL, 
 					const char *backgr_file = NULL,
@@ -68,8 +70,6 @@ void Digitize_HallC_BeamTest_2gem_qgsp( const char *filename = NULL,
     delete fb;
   }
 
-
-  gSystem->Load("libsolgem.so");
 
   TRandom3* fileRNG = new TRandom3();
   fileRNG->SetSeed(0);
