@@ -14,6 +14,7 @@
 #include <cctype>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <vector>
 
 // Strip counts and firing rate for every GEM plane, separately for
@@ -33,6 +34,8 @@
 //   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770_*.root", "18deg Run 4770")'
 //   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770", "", 253, "", 250)'
 //       -> 250 ns readout window
+//   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770", "", 253, "", 150, 75)'
+//       -> strips above 75 ADC, saves to beamtest_hallc_4770_adc75/
 //
 //   files    : a run prefix such as "beamtest_hallc_4770" (reads every
 //              beamtest_hallc_4770_*.root), one ROOT file, or a wildcard pattern
@@ -42,11 +45,14 @@
 //              e.g. "18deg Run 4770" -> "18deg_Run4770"); created if missing
 //   windowNs : GEM readout window in ns = number of samples x sample period
 //              (default 150 = 6 x 25 ns: GEM_stripTs0 to GEM_stripTs5 in the beam-test files)
+//   adcCut   : keep only strips whose largest ADC sample (GEM_stripAdc) is above this
+//              (default -1: no cut); use the same cut in gem_strip_rate.C to compare
 void strip_firing_rate(const char* files = "beamtest_hallc_4770",
                        const char* runLabel = "",
                        int trigger = 253,
                        const char* outDir = "",
-                       double windowNs = 150)
+                       double windowNs = 150,
+                       double adcCut = -1)
 {
   constexpr double clockHz = 250e6;  // trigger_time ticks per second
 
@@ -78,6 +84,7 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
     while (dir.Contains("__")) dir.ReplaceAll("__", "_");
     dir = dir.Strip(TString::kBoth, '_');
     if (dir.IsNull()) dir = "plots";
+    if (adcCut > 0) dir += Form("_adc%g", adcCut);  // don't overwrite the plots without a cut
   }
 
   TChain ch("EvTree");
@@ -96,6 +103,9 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
   TTreeReaderArray<int> size(r, "GEM_size");
   TTreeReaderArray<int> axis(r, "GEM_axis");
   TTreeReaderValue<std::vector<int>> strip(r, "GEM_stripNo");
+  // Same order as GEM_stripNo. Read only if needed, so files without it still work with no cut.
+  std::unique_ptr<TTreeReaderValue<std::vector<float>>> stripAdc;
+  if (adcCut > 0) stripAdc.reset(new TTreeReaderValue<std::vector<float>>(r, "GEM_stripAdc"));
 
   const int nGem = 4;
   const int nAxis = 2;
@@ -144,6 +154,7 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
       const int a = axis[c];
       for (int s = 0; s < size[c]; s++, k++) {
         if (k >= strip->size()) break;
+        if (stripAdc && (**stripAdc).at(k) <= adcCut) continue;
         if (g < 0 || g >= nGem || a < 0 || a >= nAxis) continue;
         h[g][a]->Fill((*strip)[k]);
         fired[g][a].push_back((*strip)[k]);
@@ -180,6 +191,7 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
             << "Elapsed time      = " << elapsedSec << " s\n";
   if (elapsedSec > 0)
     std::cout << "Trigger rate      = " << nSelected / elapsedSec << " Hz\n";
+  if (adcCut > 0) std::cout << "ADC cut           = largest sample > " << adcCut << '\n';
   std::cout << "Readout window    = " << windowNs << " ns\n"
             << "Total readout time = " << liveSec << " s (triggers x window, used for the rates)\n";
 
