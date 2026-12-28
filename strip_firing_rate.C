@@ -21,14 +21,18 @@
 // Also fills a Y-strip vs X-strip rate map per GEM: every X strip fired in an
 // event is paired with every Y strip fired in the same GEM in that event.
 //
-// The time window is measured from the data: the first and last trigger_time
-// of the selected trigger type in the given file(s), converted with a 250 MHz clock.
+// Normalisation: the GEMs are read out only for a short window after each trigger, so
+//     rate = counts / (number of triggers x readout window)
+// This is the hit rate only for a random or pulser trigger. The run time and trigger
+// rate are printed for information (trigger_time, 250 MHz clock); they are not used.
 //
 // Usage (from the shell; keep the single quotes):
 //   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770")'
 //       -> reads beamtest_hallc_4770_*.root (_0, _1, _2, ...), saves to beamtest_hallc_4770/
 //   root -l -b -q 'strip_firing_rate.C("out.6001.root", "18deg Run 6001")'
 //   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770_*.root", "18deg Run 4770")'
+//   root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770", "", 253, "", 250)'
+//       -> 250 ns readout window
 //
 //   files    : a run prefix such as "beamtest_hallc_4770" (reads every
 //              beamtest_hallc_4770_*.root), one ROOT file, or a wildcard pattern
@@ -36,12 +40,20 @@
 //   trigger  : trigger_type to keep (default 253)
 //   outDir   : folder for the PNGs (default: made from runLabel,
 //              e.g. "18deg Run 4770" -> "18deg_Run4770"); created if missing
+//   windowNs : GEM readout window in ns = number of samples x sample period
+//              (default 150 = 6 x 25 ns: GEM_stripTs0 to GEM_stripTs5 in the beam-test files)
 void strip_firing_rate(const char* files = "beamtest_hallc_4770",
                        const char* runLabel = "",
                        int trigger = 253,
-                       const char* outDir = "")
+                       const char* outDir = "",
+                       double windowNs = 150)
 {
   constexpr double clockHz = 250e6;  // trigger_time ticks per second
+
+  if (windowNs <= 0) {
+    Error("strip_firing_rate", "The readout window must be above 0 ns (got %g).", windowNs);
+    return;
+  }
 
   // A bare run prefix ("beamtest_hallc_4770": no ".root", no wildcard) means
   // all of that run's files: beamtest_hallc_4770_*.root.
@@ -155,17 +167,21 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
     return;
   }
   
-  if (nSelected < 2 || maxTime <= minTime) {
-    Error("strip_firing_rate", "Need at least two trigger_type == %d events with different times (found %lld).",
-          trigger, nSelected);
+  if (nSelected == 0) {
+    Error("strip_firing_rate", "No trigger_type == %d events found.", trigger);
     return;
   }
 
   const double elapsedSec = double(maxTime - minTime) / clockHz;
+  const double liveSec = nSelected * windowNs * 1e-9;  // total time the GEMs were read out
   std::cout << "Matching events   = " << nSelected << '\n'
             << "Min trigger_time  = " << minTime / clockHz << " s\n"
             << "Max trigger_time  = " << maxTime / clockHz << " s\n"
             << "Elapsed time      = " << elapsedSec << " s\n";
+  if (elapsedSec > 0)
+    std::cout << "Trigger rate      = " << nSelected / elapsedSec << " Hz\n";
+  std::cout << "Readout window    = " << windowNs << " ns\n"
+            << "Total readout time = " << liveSec << " s (triggers x window, used for the rates)\n";
 
   // Create the output folder only now, so a failed run leaves no empty folder.
   if (gSystem->AccessPathName(dir) && gSystem->mkdir(dir, true) != 0) {
@@ -185,11 +201,11 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
     cv->SaveAs(Form("%s/strip_counts_same_run_%s.png", dir.Data(), view[a]));
   }
 
-  // --- Convert to rate (kHz): counts / elapsed time / 1000 ---
+  // --- Convert to rate (kHz): counts / (triggers x readout window) / 1000 ---
   for (int g = 0; g < nGem; g++) {
     for (int a = 0; a < nAxis; a++) {
       std::cout << name[g] << " " << view[a] << " entries = " << h[g][a]->GetEntries() << '\n';
-      h[g][a]->Scale(1.0 / elapsedSec / 1e3);
+      h[g][a]->Scale(1.0 / liveSec / 1e3);
       h[g][a]->GetYaxis()->SetTitle("rate (kHz)");
     }
   }
@@ -211,7 +227,7 @@ void strip_firing_rate(const char* files = "beamtest_hallc_4770",
   TCanvas* cv2 = new TCanvas("cv_rate_YvsX", Form("%s strip firing rate (Y vs X)", label.Data()), 1200, 1000);
   cv2->Divide(2, 2);
   for (int g = 0; g < nGem; g++) {
-    h2[g]->Scale(1.0 / elapsedSec / 1e3);
+    h2[g]->Scale(1.0 / liveSec / 1e3);
     cv2->cd(g + 1);
     gPad->SetRightMargin(0.15);  // room for the colour scale
     h2[g]->Draw("COLZ");
