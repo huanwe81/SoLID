@@ -169,33 +169,33 @@ Plots made with the workflow above, at 60 μA. GEM 00, 01, 10 and 11 are GEMs 1 
 
 Rate per strip:
 
-![Strip rates, 4e9 file](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_striprate.png)
+![Strip rates, 4e9 file](4e9/no%20cut/HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_striprate.png)
 
 Y strip vs. X strip counts:
 
-![Y vs. X strip counts, 4e9 file](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_stripcounts_YvsX.png)
+![Y vs. X strip counts, 4e9 file](4e9/no%20cut/HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_stripcounts_YvsX.png)
 
 With a 75 ADC cut:
 
-![Strip rates, 4e9 file, 75 ADC cut](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_adc75_striprate.png)
+![Strip rates, 4e9 file, 75 ADC cut](4e9/adc75/HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_adc75_striprate.png)
 
-![Y vs. X strip counts, 4e9 file, 75 ADC cut](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_adc75_stripcounts_YvsX.png)
+![Y vs. X strip counts, 4e9 file, 75 ADC cut](4e9/adc75/HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_adc75_stripcounts_YvsX.png)
 
 ### `60uA` file
 
 Rate per strip:
 
-![Strip rates, 60uA file](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_striprate.png)
+![Strip rates, 60uA file](1e9/no%20adc/HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_striprate.png)
 
 Y strip vs. X strip counts:
 
-![Y vs. X strip counts, 60uA file](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_stripcounts_YvsX.png)
+![Y vs. X strip counts, 60uA file](1e9/no%20adc/HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_stripcounts_YvsX.png)
 
 With a 75 ADC cut:
 
-![Strip rates, 60uA file, 75 ADC cut](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_adc75_striprate.png)
+![Strip rates, 60uA file, 75 ADC cut](1e9/adc75/HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_adc75_striprate.png)
 
-![Y vs. X strip counts, 60uA file, 75 ADC cut](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_adc75_stripcounts_YvsX.png)
+![Y vs. X strip counts, 60uA file, 75 ADC cut](1e9/adc75/HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_adc75_stripcounts_YvsX.png)
 
 ### Beam data, 18 degrees
 
