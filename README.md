@@ -175,6 +175,12 @@ Y strip vs. X strip counts:
 
 ![Y vs. X strip counts, 4e9 file](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_stripcounts_YvsX.png)
 
+With a 75 ADC cut:
+
+![Strip rates, 4e9 file, 75 ADC cut](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_adc75_striprate.png)
+
+![Y vs. X strip counts, 4e9 file, 75 ADC cut](HallC_beamtest_beamOntarget_4e9_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_beamline_vacuum_trim_lab_digitized_adc75_stripcounts_YvsX.png)
+
 ### `60uA` file
 
 Rate per strip:
@@ -184,3 +190,25 @@ Rate per strip:
 Y strip vs. X strip counts:
 
 ![Y vs. X strip counts, 60uA file](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_stripcounts_YvsX.png)
+
+With a 75 ADC cut:
+
+![Strip rates, 60uA file, 75 ADC cut](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_adc75_striprate.png)
+
+![Y vs. X strip counts, 60uA file, 75 ADC cut](HallC_beamtest_beamOntarget_60uA_sangle_4SC_18deg_LD2_r20m_shielding_30x30x2.54cm3_EMonly_filenum9181_1.147625e9_trim_digitized_adc75_stripcounts_YvsX.png)
+
+### Beam data, 18 degrees
+
+Made with `strip_firing_rate.C` for trigger type 253, using rate = counts / (number of triggers × 150 ns readout window). The beam current of these runs is not given here, so check it before comparing with the 60 μA simulation.
+
+| Run | No ADC cut | 75 ADC cut |
+|---|---|---|
+| 4770 | [X](run4770_150ns/strip_firing_rate_X.png), [Y](run4770_150ns/strip_firing_rate_Y.png), [Y vs. X](run4770_150ns/strip_firing_rate_YvsX.png) | [X](run4770_150ns_adc75/strip_firing_rate_X.png), [Y](run4770_150ns_adc75/strip_firing_rate_Y.png), [Y vs. X](run4770_150ns_adc75/strip_firing_rate_YvsX.png) |
+| 4776 | [X](run4776_150ns/strip_firing_rate_X.png), [Y](run4776_150ns/strip_firing_rate_Y.png), [Y vs. X](run4776_150ns/strip_firing_rate_YvsX.png) | [X](run4776_150ns_adc75/strip_firing_rate_X.png), [Y](run4776_150ns_adc75/strip_firing_rate_Y.png), [Y vs. X](run4776_150ns_adc75/strip_firing_rate_YvsX.png) |
+
+To make them, run from the folder with the data files:
+
+```bash
+root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770", "18deg Run 4770", 253, "run4770_150ns", 150)'
+root -l -b -q 'strip_firing_rate.C("beamtest_hallc_4770", "18deg Run 4770", 253, "run4770_150ns_adc75", 150, 75)'
+```
